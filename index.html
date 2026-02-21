@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GradePulse - Academic Tracker & AI Calculator</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
+
+    <style>
+        :root {
+            /* Default Indigo Theme */
+            --theme-primary: #4f46e5;
+            --theme-primary-hover: #4338ca;
+            --theme-light: #e0e7ff;
+            --theme-grad-start: #6366f1;
+            --theme-grad-end: #9333ea;
+        }
+
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        .slide-up { animation: slideUp 0.4s ease-out; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* Theme Classes */
+        .bg-theme { background-color: var(--theme-primary) !important; }
+        .bg-theme-hover:hover { background-color: var(--theme-primary-hover) !important; }
+        .text-theme { color: var(--theme-primary) !important; }
+        .bg-theme-light { background-color: var(--theme-light) !important; }
+        .border-theme { border-color: var(--theme-primary) !important; }
+        .ring-theme:focus { --tw-ring-color: var(--theme-primary); }
+        .bg-theme-gradient { background: linear-gradient(to right, var(--theme-grad-start), var(--theme-grad-end)) !important; }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) { .chart-container { height: 350px; } }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--theme-primary); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <div id="notification-area" class="fixed top-5 right-5 z-[200] flex flex-col gap-2"></div>
+
+    <div id="auth-view" class="flex-grow flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-8 slide-up border border-slate-100">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-theme-light text-theme mb-4 transition-colors">
+                    <i class="fa-solid fa-graduation-cap text-2xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-slate-900">GradePulse</h1>
+                <p class="text-slate-500 mt-2">Track your academic journey with precision.</p>
+            </div>
+
+            <div class="space-y-4">
+                <button onclick="handleGoogleLogin()" class="w-full flex items-center justify-center gap-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-3 px-4 rounded-xl transition-all duration-200 group">
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt="Google">
+                    <span>Continue with Google</span>
+                </button>
+
+                <div class="relative flex py-2 items-center">
+                    <div class="flex-grow border-t border-slate-200"></div>
+                    <span class="flex-shrink mx-4 text-slate-400 text-sm">Or</span>
+                    <div class="flex-grow border-t border-slate-200"></div>
+                </div>
+
+                <form onsubmit="handleEmailAuth(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                        <input type="email" id="email-input" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 ring-theme outline-none transition" placeholder="student@yorku.ca" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                        <input type="password" id="password-input" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 ring-theme outline-none transition" placeholder="••••••••" required>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit" id="login-btn" class="flex-1 bg-theme bg-theme-hover text-white font-medium py-2 rounded-lg transition shadow-md hover:shadow-lg">
+                            Log In
+                        </button>
+                        <button type="button" onclick="handleSignUp()" class="flex-1 bg-white border border-theme text-theme font-medium py-2 rounded-lg transition hover:bg-slate-50">
+                            Sign Up
+                        </button>
+                    </div>
+                </form>
+
+                <button onclick="enableDemoMode()" class="w-full text-slate-500 text-sm hover:text-slate-800 transition mt-4 underline decoration-slate-300">
+                    Try Demo Mode (No Sign-in)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-view" class="hidden flex-grow flex flex-col">
+        <nav class="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-16">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-graduation-cap text-theme text-xl"></i>
+                        <span class="font-bold text-lg text-slate-800 hidden sm:block">GradePulse</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        
+                        <button id="settings-btn" onclick="openSettingsModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-500 p-2 rounded-full transition-colors" title="Settings & API Key">
+                            <i class="fa-solid fa-gear"></i>
+                        </button>
+
+                        <button onclick="cycleTheme()" class="bg-slate-100 hover:bg-slate-200 text-slate-500 p-2 rounded-full transition-colors" title="Change Theme">
+                            <i class="fa-solid fa-palette"></i>
+                        </button>
+
+                        <div class="bg-slate-100 p-1 rounded-lg flex items-center">
+                            <button id="scale-york" onclick="setGPAScale('york')" class="px-3 py-1 text-sm font-medium rounded-md shadow-sm bg-white text-theme transition-all">York (9.0)</button>
+                            <button id="scale-4" onclick="setGPAScale('4.0')" class="px-3 py-1 text-sm font-medium rounded-md text-slate-500 hover:text-slate-700 transition-all">4.0 Scale</button>
+                        </div>
+                        
+                        <div class="h-6 w-px bg-slate-200 mx-2"></div>
+                        
+                        <div class="flex items-center gap-2">
+                            <span id="user-display-name" class="text-sm font-medium text-slate-700 hidden sm:block">User</span>
+                            <button onclick="handleLogout()" class="text-slate-400 hover:text-red-500 transition" title="Logout">
+                                <i class="fa-solid fa-right-from-bracket"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8 fade-in">
+            
+            <div class="bg-theme-gradient rounded-2xl p-6 text-white shadow-lg relative overflow-hidden transition-all duration-500">
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold mb-2">Academic Overview</h2>
+                    <p class="text-white/80 max-w-2xl">
+                        Welcome to your dashboard. Here you can analyze your GPA trends, manage your courses, and visualize your academic performance. 
+                        Upload your transcript PDF to automatically populate your data.
+                    </p>
+                </div>
+                <div class="absolute right-0 top-0 h-full w-1/3 opacity-10 pointer-events-none">
+                    <i class="fa-solid fa-chart-line text-[150px] absolute -right-4 -top-4"></i>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-sm font-medium text-slate-500 uppercase tracking-wide">Cumulative GPA</p>
+                            <h3 id="cgpa-display" class="text-4xl font-bold text-slate-900 mt-1">0.00</h3>
+                        </div>
+                        <div class="p-2 bg-theme-light text-theme rounded-lg transition-colors">
+                            <i class="fa-solid fa-star text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2">
+                        <div id="gpa-progress-bar" class="bg-theme h-2 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2 text-right">Scale: <span id="current-scale-label">York (9.0)</span></p>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-sm font-medium text-slate-500 uppercase tracking-wide">Completed Credits</p>
+                            <h3 id="credits-display" class="text-4xl font-bold text-slate-900 mt-1">0.00</h3>
+                        </div>
+                        <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                            <i class="fa-solid fa-book-open text-xl"></i>
+                        </div>
+                    </div>
+                    <p class="text-sm text-slate-500 mt-4"><span id="courses-count" class="font-semibold text-slate-800">0</span> Courses Tracked</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-sm font-medium text-slate-500 uppercase tracking-wide">In Progress Courses</p>
+                            <h3 id="ip-display" class="text-4xl font-bold text-slate-900 mt-1">0</h3>
+                        </div>
+                        <div class="p-2 bg-amber-50 text-amber-600 rounded-lg">
+                            <i class="fa-solid fa-spinner text-xl"></i>
+                        </div>
+                    </div>
+                    <p id="latest-term-name" class="text-sm text-slate-500 mt-4">Calculators available for IP courses</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4">GPA Trend Over Sessions</h3>
+                    <div class="chart-container"><canvas id="trendChart"></canvas></div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4">Grade Distribution</h3>
+                    <div class="chart-container"><canvas id="distChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">Course History</h3>
+                        <p class="text-sm text-slate-500">Manage courses or predict grades using the calculator icon.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="document.getElementById('file-upload').click()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm">
+                            <i class="fa-solid fa-file-pdf"></i> Import PDF
+                        </button>
+                        <input type="file" id="file-upload" accept=".pdf" class="hidden" onchange="handleFileUpload(this)">
+                        
+                        <button onclick="openCourseModal()" class="flex items-center gap-2 bg-theme bg-theme-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm">
+                            <i class="fa-solid fa-plus"></i> Add Course
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-600">
+                        <thead class="bg-slate-50 text-slate-800 font-semibold uppercase text-xs tracking-wider">
+                            <tr>
+                                <th class="px-6 py-4">Session</th>
+                                <th class="px-6 py-4">Course</th>
+                                <th class="px-6 py-4">Title</th>
+                                <th class="px-6 py-4 text-center">Credits</th>
+                                <th class="px-6 py-4 text-center">Grade</th>
+                                <th class="px-6 py-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="course-list-body" class="divide-y divide-slate-100">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="settings-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 backdrop-blur-sm transition-opacity opacity-0 p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md transform transition-all scale-95" id="settings-content">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-xl">
+                <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-gear text-slate-500"></i> Settings
+                </h3>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Gemini API Key</label>
+                    <p class="text-xs text-slate-500 mb-3">Required for AI Syllabus Import. <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-theme hover:underline">Get a free key here</a>.</p>
+                    <input type="password" id="api-key-input" placeholder="AIzaSy..." class="w-full px-3 py-2 border border-slate-300 rounded-lg ring-theme outline-none font-mono text-sm">
+                </div>
+                <div class="pt-4 flex justify-end gap-3">
+                    <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-medium transition">Cancel</button>
+                    <button type="button" onclick="saveApiKey()" class="px-4 py-2 bg-theme bg-theme-hover text-white rounded-lg font-medium transition shadow-sm">Save Key</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="course-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 backdrop-blur-sm transition-opacity opacity-0 p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg transform transition-all scale-95" id="modal-content">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-slate-800" id="modal-title">Add Course</h3>
+                <button onclick="closeCourseModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form onsubmit="handleCourseSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="edit-course-id">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Session</label>
+                        <input type="text" id="course-session" placeholder="e.g. FW25" class="w-full px-3 py-2 border border-slate-300 rounded-lg ring-theme outline-none uppercase" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Code</label>
+                        <input type="text" id="course-code" placeholder="e.g. EECS 3311" class="w-full px-3 py-2 border border-slate-300 rounded-lg ring-theme outline-none uppercase" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Course Title</label>
+                    <input type="text" id="course-title" placeholder="e.g. Software Design" class="w-full px-3 py-2 border border-slate-300 rounded-lg ring-theme outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Credits</label>
+                        <input type="number" id="course-credits" step="0.5" placeholder="3.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg ring-theme outline-none" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Grade</label>
+                        <select id="course-grade" class="w-full px-3 py-2 border border-slate-300 rounded-lg ring-theme outline-none bg-white">
+                            <option value="A+">A+</option><option value="A">A</option><option value="B+">B+</option>
+                            <option value="B">B</option><option value="C+">C+</option><option value="C">C</option>
+                            <option value="D+">D+</option><option value="D">D</option><option value="E">E</option>
+                            <option value="F">F</option><option value="IP">In Progress</option><option value="P">Pass (P)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-4 flex justify-end gap-3">
+                    <button type="button" onclick="closeCourseModal()" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-medium transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-theme bg-theme-hover text-white rounded-lg font-medium transition shadow-sm">Save Course</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="assessment-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 backdrop-blur-sm transition-opacity opacity-0 p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col transform transition-all scale-95" id="assessment-modal-content">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-theme-light rounded-t-xl shrink-0 transition-colors">
+                <div>
+                    <h3 class="text-xl font-bold text-theme" id="assessment-course-title">Course Calculator</h3>
+                    <p class="text-sm text-theme opacity-80 mt-1">Manage assessments and calculate your final grade.</p>
+                </div>
+                <button onclick="closeAssessmentModal()" class="text-slate-400 hover:text-slate-600 bg-white p-2 rounded-full shadow-sm"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            
+            <div class="p-6 flex-grow overflow-y-auto">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl text-center">
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-widest">Weight Tracked</p>
+                        <h4 id="assessment-total-weight" class="text-2xl font-bold text-slate-800 mt-1">0%</h4>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl text-center">
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-widest">Earned Points</p>
+                        <h4 id="assessment-earned-points" class="text-2xl font-bold text-slate-800 mt-1">0</h4>
+                    </div>
+                    <div class="bg-theme-light border border-theme p-4 rounded-xl text-center col-span-2 md:col-span-2 transition-colors">
+                        <p class="text-xs font-bold text-theme uppercase tracking-widest opacity-80">Predicted Final Grade</p>
+                        <h4 id="assessment-predicted-grade" class="text-3xl font-black text-theme mt-1">N/A</h4>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center mb-4 mt-8">
+                    <h4 class="font-bold text-slate-800">Assessments</h4>
+                    <div class="flex gap-2">
+                        <button onclick="openAIImportModal()" class="flex items-center gap-2 bg-purple-100 hover:bg-purple-200 text-purple-700 border border-purple-200 px-3 py-1.5 rounded-lg text-sm font-medium transition shadow-sm">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Import Syllabus
+                        </button>
+                        <button onclick="addEmptyAssessment()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition shadow-sm">
+                            <i class="fa-solid fa-plus"></i> Add Row
+                        </button>
+                    </div>
+                </div>
+
+                <div class="border border-slate-200 rounded-lg overflow-hidden">
+                    <table class="w-full text-left text-sm text-slate-600">
+                        <thead class="bg-slate-50 text-slate-700 font-semibold text-[10px] uppercase tracking-wider border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3 w-1/3">Name</th>
+                                <th class="px-4 py-3 text-center">Weight (%)</th>
+                                <th class="px-4 py-3 text-center">Earned</th>
+                                <th class="px-4 py-3 text-center">Out Of</th>
+                                <th class="px-4 py-3 text-right"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="assessment-list-body" class="divide-y divide-slate-100 bg-white"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="p-4 border-t border-slate-100 flex justify-end bg-slate-50/50 rounded-b-xl shrink-0">
+                <button onclick="closeAssessmentModal()" class="px-6 py-2 bg-theme bg-theme-hover text-white rounded-lg font-medium transition shadow-sm">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="ai-import-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-[60] backdrop-blur-sm px-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-purple-50 rounded-t-xl">
+                <h3 class="text-xl font-bold text-purple-900 flex items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Syllabus Import
+                </h3>
+                <button onclick="closeAIImportModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6">
+                <p class="text-sm text-slate-600 mb-4 font-medium">Paste the grading evaluation section from your course syllabus. The AI will extract the components automatically.</p>
+                <textarea id="ai-import-text" class="w-full h-48 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none text-sm font-mono resize-none bg-slate-50" placeholder="e.g. Test 1 25%, Test 2 25%, Final Exam 30%, Assignments 20%"></textarea>
+                <div class="mt-4 flex justify-end gap-3">
+                    <button onclick="closeAIImportModal()" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-medium transition">Cancel</button>
+                    <button onclick="processAIImport()" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-bold transition shadow-sm flex items-center gap-2"><i class="fa-solid fa-bolt"></i> Extract Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-[400] backdrop-blur-sm px-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center transform scale-95 transition-all" id="confirm-content">
+            <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">Are you sure?</h3>
+            <p class="text-slate-500 mb-6 text-sm">This action cannot be undone.</p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirm()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl transition">Cancel</button>
+                <button id="confirm-btn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-rose-200">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loading-overlay" class="fixed inset-0 bg-white/80 z-[300] hidden items-center justify-center backdrop-blur-sm">
+        <div class="flex flex-col items-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-4 border-theme border-t-transparent mb-3"></div>
+            <p class="text-theme font-bold animate-pulse text-sm" id="loading-text">Processing...</p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, collection, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyAK8I6MYAU_ZP1tWMoriQUTVntYjzDIJAc",
+            authDomain: "grade-919e4.firebaseapp.com",
+            projectId: "grade-919e4",
+            storageBucket: "grade-919e4.firebasestorage.app",
+            messagingSenderId: "785650783443",
+            appId: "1:785650783443:web:d474cfe7719f23d151b026",
+            measurementId: "G-L5SR2BXSS0"
+        };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = 'my-gradepulse-app'; 
+
+        // --- State Management ---
+        let state = {
+            user: null,
+            courses: [], 
+            isDemo: false,
+            scale: 'york',
+            currentCourseId: null,
+            scaleMap: {
+                'york': { 'A+':9, 'A':8, 'B+':7, 'B':6, 'C+':5, 'C':4, 'D+':3, 'D':2, 'E':1, 'F':0, 'IP': null, 'P': null },
+                '4.0':  { 'A+':4.0, 'A':3.8, 'B+':3.3, 'B':3.0, 'C+':2.3, 'C':2.0, 'D+':1.3, 'D':1.0, 'E':0.0, 'F':0.0, 'IP': null, 'P': null }
+            }
+        };
+
+        // --- Theme Engine ---
+        const themes = [
+            { name: 'Indigo', primary: '#4f46e5', hover: '#4338ca', light: '#e0e7ff', grad1: '#6366f1', grad2: '#9333ea' },
+            { name: 'Emerald', primary: '#10b981', hover: '#059669', light: '#d1fae5', grad1: '#34d399', grad2: '#059669' },
+            { name: 'Rose', primary: '#e11d48', hover: '#be123c', light: '#ffe4e6', grad1: '#fb7185', grad2: '#e11d48' },
+            { name: 'Slate', primary: '#475569', hover: '#334155', light: '#f1f5f9', grad1: '#64748b', grad2: '#334155' }
+        ];
+        let currentTheme = 0;
+
+        window.cycleTheme = () => {
+            currentTheme = (currentTheme + 1) % themes.length;
+            const t = themes[currentTheme];
+            const root = document.documentElement;
+            root.style.setProperty('--theme-primary', t.primary);
+            root.style.setProperty('--theme-primary-hover', t.hover);
+            root.style.setProperty('--theme-light', t.light);
+            root.style.setProperty('--theme-grad-start', t.grad1);
+            root.style.setProperty('--theme-grad-end', t.grad2);
+            showNotification(`Theme set to ${t.name}`, 'success');
+            if(trendChartInstance) renderCharts();
+        };
+
+        // --- Global Helpers ---
+        window.setGPAScale = (s) => { state.scale = s; updateUI(); };
+
+        window.enableDemoMode = () => {
+            state.isDemo = true;
+            state.user = { uid: 'demo-user', displayName: 'Demo Student' };
+            state.courses = [
+                { id: '1', session: 'FW24', code: 'EECS 3311', title: 'Software Design', credits: 3.0, grade: 'B+', assessments: [] },
+                { id: '2', session: 'FW24', code: 'MATH 1025', title: 'Applied Linear Algebra', credits: 3.0, grade: 'C', assessments: [] },
+                { id: '3', session: 'FW25', code: 'EECS 3221', title: 'Operating Systems', credits: 3.0, grade: 'IP', assessments: [{name: 'Test 1', weight: 25, earnedGrade: 20, maxGrade: 25}] },
+                { id: '4', session: 'FW23', code: 'LE EECS 1001', title: 'Research Directions', credits: 1.0, grade: 'P', assessments: [] }
+            ];
+            switchView('dashboard');
+            showNotification('Entered Demo Mode', 'success');
+            initTour();
+        };
+
+        window.handleLogout = async () => {
+            if (!state.isDemo) await signOut(auth);
+            state = { ...state, user: null, courses: [], isDemo: false };
+            switchView('auth');
+        };
+
+        // --- Auth & Data Handling ---
+        window.handleGoogleLogin = async () => {
+            try { showLoading(true, 'Signing in...'); await signInWithPopup(auth, new GoogleAuthProvider()); } 
+            catch (e) { showNotification(e.message, 'error'); } finally { showLoading(false); }
+        };
+
+        window.handleEmailAuth = async (e) => {
+            e.preventDefault();
+            const em = document.getElementById('email-input').value, pw = document.getElementById('password-input').value;
+            try { showLoading(true, 'Authenticating...'); await signInWithEmailAndPassword(auth, em, pw); } 
+            catch (e) { showNotification(e.message, 'error'); } finally { showLoading(false); }
+        };
+
+        window.handleSignUp = async () => {
+            const em = document.getElementById('email-input').value, pw = document.getElementById('password-input').value;
+            if(!em || !pw) return showNotification('Enter email and password', 'error');
+            try { showLoading(true, 'Creating Account...'); await createUserWithEmailAndPassword(auth, em, pw); } 
+            catch (e) { showNotification(e.message, 'error'); } finally { showLoading(false); }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                state.user = user;
+                state.isDemo = false;
+                switchView('dashboard');
+                loadUserData(user.uid);
+                initTour();
+            } else if (!state.isDemo) switchView('auth');
+        });
+
+        const loadUserData = (uid) => {
+            const q = collection(db, 'artifacts', appId, 'users', uid, 'courses');
+            onSnapshot(q, (snapshot) => {
+                state.courses = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                updateUI();
+            }, (error) => showNotification('Error syncing data', 'error'));
+        };
+
+        // --- API Key Management ---
+        window.openSettingsModal = () => {
+            const savedKey = localStorage.getItem('gradePulse_geminiKey') || '';
+            document.getElementById('api-key-input').value = savedKey;
+            toggleModal('settings-modal', true);
+        };
+        
+        window.closeSettingsModal = () => toggleModal('settings-modal', false);
+        
+        window.saveApiKey = () => {
+            const key = document.getElementById('api-key-input').value.trim();
+            if (key) {
+                localStorage.setItem('gradePulse_geminiKey', key);
+                showNotification('API Key saved securely to your browser', 'success');
+            } else {
+                localStorage.removeItem('gradePulse_geminiKey');
+                showNotification('API Key removed', 'success');
+            }
+            closeSettingsModal();
+        };
+
+        // --- Interactive Tour ---
+        const initTour = () => {
+            if (localStorage.getItem('gradePulse_tourCompleted') === 'true') return;
+
+            const driver = window.driver.js.driver;
+            const driverObj = driver({
+                showProgress: true,
+                steps: [
+                    { element: '#dashboard-view', popover: { title: 'Welcome to GradePulse!', description: 'Let me give you a quick tour of your new academic tracker.' } },
+                    { element: '.grid.grid-cols-1.md\\:grid-cols-3', popover: { title: 'Your Academic Pulse', description: 'Here you can monitor your CGPA, tracked credits, and in-progress courses at a glance.' } },
+                    { element: 'button[onclick="document.getElementById(\'file-upload\').click()"]', popover: { title: 'Magic Import', description: 'Upload your transcript PDF here to automatically populate all your courses instantly.' } },
+                    { element: '#settings-btn', popover: { title: 'Set Up AI Features', description: 'To use the AI Syllabus Extractor, click here to securely add your free Gemini API key to your browser.' } }
+                ],
+                onDestroyStarted: () => {
+                    if (driverObj.hasNextStep() || confirm("Are you sure you want to skip the tour?")) {
+                        localStorage.setItem('gradePulse_tourCompleted', 'true');
+                        driverObj.destroy();
+                    }
+                }
+            });
+
+            setTimeout(() => { driverObj.drive(); }, 600);
+        };
+
+        // --- Confirm Modal Logic ---
+        let pendingConfirmAction = null;
+        window.askConfirm = (action) => {
+            pendingConfirmAction = action;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+            document.getElementById('confirm-modal').classList.add('flex');
+            setTimeout(() => document.getElementById('confirm-content').classList.replace('scale-95', 'scale-100'), 10);
+        };
+        
+        window.closeConfirm = () => {
+            document.getElementById('confirm-content').classList.replace('scale-100', 'scale-95');
+            setTimeout(() => {
+                document.getElementById('confirm-modal').classList.add('hidden');
+                document.getElementById('confirm-modal').classList.remove('flex');
+            }, 200);
+            pendingConfirmAction = null;
+        };
+        
+        document.getElementById('confirm-btn').addEventListener('click', () => {
+            if (pendingConfirmAction) pendingConfirmAction();
+            closeConfirm();
+        });
+
+        const saveCourse = async (courseData) => {
+            if(!courseData.assessments) courseData.assessments = []; 
+            if (state.isDemo) {
+                if (courseData.id) {
+                    const idx = state.courses.findIndex(c => String(c.id) === String(courseData.id));
+                    if (idx > -1) state.courses[idx] = courseData;
+                } else {
+                    courseData.id = Date.now().toString();
+                    state.courses.push(courseData);
+                }
+                updateUI();
+                return;
+            }
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'users', state.user.uid, 'courses');
+                if (courseData.id) await setDoc(doc(colRef, String(courseData.id)), courseData);
+                else {
+                    const newDocRef = doc(colRef);
+                    await setDoc(newDocRef, { ...courseData, id: newDocRef.id });
+                }
+            } catch (e) { showNotification('Failed to save', 'error'); }
+        };
+
+        window.deleteCourse = (id) => {
+            askConfirm(async () => {
+                const sid = String(id);
+                if (state.isDemo) {
+                    state.courses = state.courses.filter(c => String(c.id) !== sid);
+                    updateUI();
+                    showNotification('Course Deleted', 'success');
+                    return;
+                }
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'users', state.user.uid, 'courses', sid));
+                    showNotification('Course Deleted', 'success');
+                } catch (e) { showNotification('Delete failed', 'error'); }
+            });
+        };
+
+        // --- BULLETPROOF PDF PARSING ---
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        window.handleFileUpload = async (input) => {
+            if (!input.files[0]) return;
+            showLoading(true, 'Analyzing Transcript...');
+            try {
+                const arrayBuffer = await input.files[0].arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                let fullText = "";
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    fullText += textContent.items.map(item => item.str).join(" ") + "\n";
+                }
+                
+                const extracted = parseYorkTranscript(fullText);
+                if (extracted.length === 0) throw new Error("No courses found. Ensure this is a valid York U transcript.");
+
+                for (const c of extracted) await saveCourse(c);
+                showNotification(`Successfully imported ${extracted.length} courses!`, 'success');
+            } catch (error) {
+                showNotification("Import failed: " + error.message, 'error');
+            } finally {
+                showLoading(false);
+                input.value = ''; 
+            }
+        };
+
+        function parseYorkTranscript(rawText) {
+            const results = [];
+            let clean = rawText.replace(/["',]/g, ' ').replace(/\s+/g, ' ');
+            clean = clean.split(/This information is valid|Other Grade Reports/i)[0];
+
+            const sessionRegex = /(FW\d{2}|SU\d{2}|S1\d{2}|S2\d{2}|Y\d{2})/gi;
+            const sessions = [];
+            let match;
+            while ((match = sessionRegex.exec(clean)) !== null) {
+                sessions.push({ session: match[0].toUpperCase(), index: match.index });
+            }
+
+            for (let i = 0; i < sessions.length; i++) {
+                const current = sessions[i];
+                const next = sessions[i+1];
+                
+                const chunk = clean.substring(
+                    current.index + current.session.length,
+                    next ? next.index : clean.length
+                ).trim();
+
+                const chunkRegex = /^([A-Z]{2}\s+[A-Z]{2,4}\s+\d{4})\s+(\d\.\d{2})\s+.\s+(.*?)\s+(A\+|A|B\+|B|C\+|C|D\+|D|E|F|P|in progress|NCR|NGR)$/i;
+                const m = chunkRegex.exec(chunk);
+                
+                if (m) {
+                    const code = m[1].trim();
+                    const credits = parseFloat(m[2]);
+                    const title = m[3].trim();
+                    let grade = m[4].toUpperCase();
+                    
+                    if (grade.includes('PROGRESS')) grade = 'IP';
+                    if (grade === 'NCR' || grade === 'NGR') continue;
+
+                    results.push({ session: current.session, code: code, credits: credits, title: title, grade: grade, assessments: [] });
+                }
+            }
+            return results;
+        }
+
+        // --- UI & Charts ---
+        let trendChartInstance = null;
+        let distChartInstance = null;
+
+        function updateUI() {
+            document.getElementById('user-display-name').textContent = state.user?.displayName || (state.isDemo ? "Demo User" : "User");
+            
+            const btnYork = document.getElementById('scale-york');
+            const btn4 = document.getElementById('scale-4');
+            if(state.scale === 'york') {
+                btnYork.className = "px-3 py-1 text-sm font-medium rounded-md shadow-sm bg-white text-theme transition-all";
+                btn4.className = "px-3 py-1 text-sm font-medium rounded-md text-slate-500 hover:text-slate-700 transition-all";
+            } else {
+                btn4.className = "px-3 py-1 text-sm font-medium rounded-md shadow-sm bg-white text-theme transition-all";
+                btnYork.className = "px-3 py-1 text-sm font-medium rounded-md text-slate-500 hover:text-slate-700 transition-all";
+            }
+            document.getElementById('current-scale-label').textContent = state.scale === 'york' ? "York (9.0)" : "Universal (4.0)";
+
+            const map = state.scaleMap[state.scale];
+            let gradePts = 0, gpaCredits = 0, completedCredits = 0, inProgressCount = 0;
+
+            state.courses.forEach(c => {
+                if (c.grade === 'IP') {
+                    inProgressCount++;
+                } else if (map[c.grade] !== null && map[c.grade] !== undefined) {
+                    gradePts += map[c.grade] * c.credits;
+                    gpaCredits += c.credits;
+                    completedCredits += c.credits;
+                } else if (c.grade === 'P') {
+                    completedCredits += c.credits;
+                }
+            });
+
+            const gpa = gpaCredits > 0 ? (gradePts / gpaCredits).toFixed(2) : "0.00";
+            document.getElementById('cgpa-display').textContent = gpa;
+            document.getElementById('credits-display').textContent = completedCredits.toFixed(1);
+            document.getElementById('courses-count').textContent = state.courses.length;
+            document.getElementById('ip-display').textContent = inProgressCount;
+            
+            const maxGPA = state.scale === 'york' ? 9 : 4;
+            document.getElementById('gpa-progress-bar').style.width = `${Math.min(100, (parseFloat(gpa)/maxGPA)*100)}%`;
+
+            renderCourseList();
+            renderCharts();
+        }
+
+        function renderCourseList() {
+            const tbody = document.getElementById('course-list-body');
+            tbody.innerHTML = '';
+            
+            if (state.courses.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-slate-400 italic">No courses added. Import PDF or add manually.</td></tr>`;
+                return;
+            }
+
+            const sorted = [...state.courses].sort((a,b) => b.session.localeCompare(a.session) || a.code.localeCompare(b.code));
+
+            sorted.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition";
+                
+                const gClass = c.grade === 'IP' ? 'bg-indigo-50 text-indigo-700' : 
+                               ['A+','A','B+'].includes(c.grade) ? 'bg-emerald-50 text-emerald-700' :
+                               ['D','E','F'].includes(c.grade) ? 'bg-red-50 text-red-700' : 
+                               c.grade === 'P' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700';
+
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap font-medium text-slate-900">${c.session}</td>
+                    <td class="px-6 py-4 whitespace-nowrap font-mono text-xs">${c.code}</td>
+                    <td class="px-6 py-4 text-slate-500 max-w-[200px] truncate" title="${c.title}">${c.title || '-'}</td>
+                    <td class="px-6 py-4 text-center">${c.credits.toFixed(2)}</td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="px-2 py-1 text-xs font-bold rounded-md ${gClass}">${c.grade}</span>
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <button onclick="openAssessmentModal('${c.id}')" class="text-theme hover:scale-110 mr-3 transition" title="Calculator"><i class="fa-solid fa-calculator"></i></button>
+                        <button onclick="editCourse('${c.id}')" class="text-slate-400 hover:text-slate-800 mr-3 transition" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deleteCourse('${c.id}')" class="text-slate-400 hover:text-red-500 transition" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderCharts() {
+            const map = state.scaleMap[state.scale];
+            const sessions = {}, dist = {};
+            
+            state.courses.forEach(c => {
+                if(map[c.grade] !== undefined && map[c.grade] !== null) {
+                    if(!sessions[c.session]) sessions[c.session] = { p: 0, c: 0 };
+                    sessions[c.session].p += map[c.grade] * c.credits;
+                    sessions[c.session].c += c.credits;
+                    
+                    let gr = c.grade;
+                    if(gr.startsWith('A')) gr = 'A / A+';
+                    else if(gr.startsWith('B')) gr = 'B / B+';
+                    else if(gr.startsWith('C')) gr = 'C / C+';
+                    dist[gr] = (dist[gr] || 0) + 1;
+                }
+            });
+
+            const sortedSess = Object.keys(sessions).sort();
+            const sessGPA = sortedSess.map(s => (sessions[s].p / sessions[s].c).toFixed(2));
+            const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--theme-primary').trim();
+            const lightColor = getComputedStyle(document.documentElement).getPropertyValue('--theme-light').trim();
+
+            if(trendChartInstance) trendChartInstance.destroy();
+            trendChartInstance = new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: {
+                    labels: sortedSess,
+                    datasets: [{ label: 'Term GPA', data: sessGPA, borderColor: primaryColor, backgroundColor: lightColor, borderWidth: 2, tension: 0.4, fill: true, pointBackgroundColor: '#fff', pointBorderWidth: 2 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: false }, scales: { y: { beginAtZero: true, max: state.scale === 'york' ? 9 : 4 } } }
+            });
+
+            if(distChartInstance) distChartInstance.destroy();
+            distChartInstance = new Chart(document.getElementById('distChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(dist),
+                    datasets: [{ data: Object.values(dist), backgroundColor: [primaryColor, '#10b981', '#f59e0b', '#ef4444', '#64748b', '#8b5cf6'], borderWidth: 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'right', labels: { boxWidth: 12 } } } }
+            });
+        }
+
+        // --- Basic Modals ---
+        window.switchView = (viewName) => {
+            document.getElementById('auth-view').classList.toggle('hidden', viewName !== 'auth');
+            document.getElementById('dashboard-view').classList.toggle('hidden', viewName !== 'dashboard');
+        };
+
+        window.openCourseModal = () => {
+            document.getElementById('edit-course-id').value = '';
+            document.getElementById('modal-title').textContent = "Add Course";
+            toggleModal('course-modal', true);
+        };
+        window.closeCourseModal = () => toggleModal('course-modal', false);
+
+        window.editCourse = (id) => {
+            const c = state.courses.find(x => String(x.id) === String(id));
+            if (!c) return;
+            openCourseModal();
+            document.getElementById('modal-title').textContent = "Edit Course";
+            document.getElementById('edit-course-id').value = c.id;
+            document.getElementById('course-session').value = c.session;
+            document.getElementById('course-code').value = c.code;
+            document.getElementById('course-title').value = c.title || '';
+            document.getElementById('course-credits').value = c.credits;
+            document.getElementById('course-grade').value = c.grade;
+        };
+
+        window.handleCourseSubmit = (e) => {
+            e.preventDefault();
+            const cData = {
+                id: document.getElementById('edit-course-id').value || null,
+                session: document.getElementById('course-session').value.toUpperCase(),
+                code: document.getElementById('course-code').value.toUpperCase(),
+                title: document.getElementById('course-title').value,
+                credits: parseFloat(document.getElementById('course-credits').value),
+                grade: document.getElementById('course-grade').value,
+                assessments: []
+            };
+            saveCourse(cData);
+            closeCourseModal();
+        };
+
+        // --- Assessment Calculator Modal ---
+        window.openAssessmentModal = (id) => {
+            state.currentCourseId = id;
+            const c = state.courses.find(x => String(x.id) === String(id));
+            document.getElementById('assessment-course-title').textContent = `${c.code} Calculator`;
+            toggleModal('assessment-modal', true);
+            window.renderAssessments();
+        };
+
+        window.closeAssessmentModal = () => toggleModal('assessment-modal', false);
+
+        window.renderAssessments = () => {
+            const course = state.courses.find(c => String(c.id) === String(state.currentCourseId));
+            const tbody = document.getElementById('assessment-list-body');
+            tbody.innerHTML = '';
+            
+            let totalW = 0, earnedPts = 0;
+
+            if (!course.assessments || course.assessments.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400 italic">No assessments yet. Use AI Import or add manually.</td></tr>`;
+            } else {
+                course.assessments.forEach((a, idx) => {
+                    const earned = a.earnedGrade !== null && a.earnedGrade !== undefined ? a.earnedGrade : '';
+                    const max = a.maxGrade || 100;
+                    const w = a.weight || 0;
+                    
+                    totalW += w;
+                    if(earned !== '') earnedPts += (parseFloat(earned) / max) * w;
+
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 transition-colors";
+                    tr.innerHTML = `
+                        <td class="px-4 py-2"><input type="text" value="${a.name}" onchange="updateA(${idx}, 'name', this.value)" class="w-full bg-transparent border-b border-transparent focus:border-theme px-2 py-1 outline-none text-sm font-medium"></td>
+                        <td class="px-4 py-2"><input type="number" step="0.1" value="${w}" onchange="updateA(${idx}, 'weight', this.value)" class="w-16 mx-auto block bg-transparent border-b border-transparent focus:border-theme px-1 py-1 outline-none text-sm text-center"></td>
+                        <td class="px-4 py-2"><input type="number" step="0.1" value="${earned}" onchange="updateA(${idx}, 'earnedGrade', this.value)" placeholder="--" class="w-16 mx-auto block bg-transparent border-b border-transparent focus:border-theme px-1 py-1 outline-none text-sm text-center"></td>
+                        <td class="px-4 py-2"><input type="number" step="0.1" value="${max}" onchange="updateA(${idx}, 'maxGrade', this.value)" class="w-16 mx-auto block bg-transparent border-b border-transparent focus:border-theme px-1 py-1 outline-none text-sm text-center"></td>
+                        <td class="px-4 py-2 text-right"><button onclick="deleteA(${idx})" class="text-slate-300 hover:text-red-500 p-1 transition-colors"><i class="fa-solid fa-trash"></i></button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+            
+            document.getElementById('assessment-total-weight').textContent = totalW.toFixed(1) + '%';
+            document.getElementById('assessment-earned-points').textContent = earnedPts.toFixed(1);
+            
+            let pred = "N/A";
+            if(totalW > 0) {
+                const scaled = (earnedPts / totalW) * 100;
+                pred = getYorkScaleLetter(scaled);
+            }
+            document.getElementById('assessment-predicted-grade').textContent = pred;
+        };
+
+        function getYorkScaleLetter(s) {
+            if (s >= 90) return "A+"; if (s >= 80) return "A"; if (s >= 75) return "B+";
+            if (s >= 70) return "B"; if (s >= 65) return "C+"; if (s >= 60) return "C";
+            if (s >= 55) return "D+"; if (s >= 50) return "D"; if (s >= 40) return "E";
+            return "F";
+        }
+
+        window.addEmptyAssessment = () => {
+            const c = state.courses.find(x => String(x.id) === String(state.currentCourseId));
+            if(!c.assessments) c.assessments = [];
+            c.assessments.push({ name: 'New Component', weight: 10, maxGrade: 100, earnedGrade: null });
+            saveCourse(c); 
+            window.renderAssessments();
+        };
+
+        window.updateA = (idx, field, value) => {
+            const c = state.courses.find(x => String(x.id) === String(state.currentCourseId));
+            c.assessments[idx][field] = field === 'name' ? value : (value === '' ? null : parseFloat(value));
+            saveCourse(c);
+            window.renderAssessments();
+        };
+
+        window.deleteA = (idx) => {
+            askConfirm(() => {
+                const c = state.courses.find(x => String(x.id) === String(state.currentCourseId));
+                c.assessments.splice(idx, 1);
+                saveCourse(c);
+                window.renderAssessments();
+            });
+        };
+
+        // --- AI Syllabus Import ---
+        window.openAIImportModal = () => {
+            document.getElementById('ai-import-text').value = '';
+            toggleModal('ai-import-modal', true);
+        };
+
+        window.closeAIImportModal = () => toggleModal('ai-import-modal', false);
+
+        window.processAIImport = async () => {
+            const text = document.getElementById('ai-import-text').value;
+            if(!text.trim()) return showNotification('Paste text first', 'error');
+            
+            const apiKey = localStorage.getItem('gradePulse_geminiKey');
+            if (!apiKey) {
+                closeAIImportModal();
+                showNotification('Please set your Gemini API key in settings first!', 'error');
+                openSettingsModal();
+                return;
+            }
+            
+            showLoading(true, 'Extracting Grading Rules...');
+            closeAIImportModal();
+
+            try {
+                const sysInst = "Extract course grading components and their percentage weights from the syllabus text. Return ONLY a JSON object containing an 'assessments' array with 'name' (string) and 'weight' (number) keys.";
+                
+                const payload = {
+                    contents: [{ parts: [{ text: text }] }],
+                    systemInstruction: { parts: [{ text: sysInst }] },
+                    generationConfig: { responseMimeType: "application/json" }
+                };
+
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error("API Request Failed. Check your API Key.");
+
+                const jsonResponse = await response.json();
+                const data = JSON.parse(jsonResponse.candidates[0].content.parts[0].text);
+                
+                if(data.assessments && data.assessments.length > 0) {
+                    const c = state.courses.find(x => String(x.id) === String(state.currentCourseId));
+                    if(!c.assessments) c.assessments = [];
+                    
+                    const newItems = data.assessments.map(a => ({
+                        name: a.name || 'Component', 
+                        weight: a.weight || 0, 
+                        maxGrade: 100, 
+                        earnedGrade: null
+                    }));
+                    
+                    c.assessments = [...c.assessments, ...newItems];
+                    saveCourse(c);
+                    window.renderAssessments();
+                    showNotification(`Successfully extracted ${newItems.length} items!`, 'success');
+                } else {
+                    showNotification("No valid grading data found in that text.", 'error');
+                }
+            } catch (error) {
+                showNotification(error.message || "AI Extraction failed.", 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        // --- Utils ---
+        function toggleModal(id, show) {
+            const modal = document.getElementById(id);
+            const content = modal.firstElementChild;
+            if(show) {
+                modal.classList.remove('hidden', 'opacity-0');
+                modal.classList.add('flex', 'opacity-100');
+                content.classList.replace('scale-95', 'scale-100');
+            } else {
+                content.classList.replace('scale-100', 'scale-95');
+                modal.classList.remove('opacity-100');
+                modal.classList.add('opacity-0');
+                setTimeout(() => { modal.classList.add('hidden'); modal.classList.remove('flex'); }, 200);
+            }
+        }
+
+        window.showNotification = (msg, type) => {
+            const area = document.getElementById('notification-area');
+            const div = document.createElement('div');
+            const color = type === 'success' ? 'bg-emerald-500' : 'bg-rose-500';
+            const icon = type === 'success' ? 'fa-check' : 'fa-exclamation';
+            
+            div.className = `${color} text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 transform translate-x-full transition-transform duration-300`;
+            div.innerHTML = `<i class="fa-solid ${icon}"></i> <span class="font-medium text-sm">${msg}</span>`;
+            
+            area.appendChild(div);
+            setTimeout(() => div.classList.remove('translate-x-full'), 10);
+            setTimeout(() => {
+                div.classList.add('translate-x-full', 'opacity-0');
+                setTimeout(() => div.remove(), 300);
+            }, 3000);
+        };
+
+        window.showLoading = (show, text="Processing...") => {
+            const el = document.getElementById('loading-overlay');
+            document.getElementById('loading-text').textContent = text;
+            el.classList.toggle('hidden', !show);
+            el.classList.toggle('flex', show);
+        };
+
+    </script>
+</body>
+</html>
